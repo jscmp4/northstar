@@ -1,6 +1,6 @@
-// 日历拉取模块：抓 ICS 订阅源 -> 解析(含循环展开 / 时区 / 例外) -> 归一化事件
-// 数据源配置在 ../calendar-feeds.json（在服务目录之外，不会被 localhost 静态访问到）。
-// 注意：Google 日历走 Claude 连接器、单独写入 calendar-google.json，不在这里处理。
+// Calendar pull module: fetch ICS feeds -> parse (recurrence expansion / time zones / exceptions) -> normalize events
+// Feed sources are configured in ../calendar-feeds.json (outside the served directory, not reachable via localhost static access).
+// Note: Google Calendar goes through the Claude connector and is written separately to calendar-google.json; it is not handled here.
 const fs = require("fs");
 const path = require("path");
 // node-ical is required lazily inside fetchFeed() so `npm start` needs zero deps
@@ -8,7 +8,7 @@ const path = require("path");
 
 const ROOT = __dirname;
 const FEEDS_FILE = path.join(ROOT, "..", "calendar-feeds.json");
-const ASSIGN_FILE = path.join(ROOT, "..", "calendar-assign.json");   // { 会议uid: 项目id }，AI建议+你确认后的归属
+const ASSIGN_FILE = path.join(ROOT, "..", "calendar-assign.json");   // { meetingUid: projectId } — assignments after AI suggestion + your confirmation
 
 function readFeeds() {
   try { return JSON.parse(fs.readFileSync(FEEDS_FILE, "utf8")); }
@@ -17,17 +17,18 @@ function readFeeds() {
 
 const pad = n => String(n).padStart(2, "0");
 const dayISO = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-const localISO = d => dayISO(d) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); // 本地墙钟，UI 按本地时间画
+const localISO = d => dayISO(d) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); // local wall-clock time; UI renders in local time
 
 function isAllDay(ev) { return ev.datetype === "date" || !!(ev.start && ev.start.dateOnly); }
 
 function cadenceLabel(r) {
   try {
     const o = (r && (r.options || r.origOptions)) || {};
-    const unit = { YEARLY: "年", MONTHLY: "月", WEEKLY: "周", DAILY: "天", 0: "年", 1: "月", 2: "周", 3: "天" }[o.freq];
-    if (unit == null) return "循环";
-    return (o.interval && o.interval > 1) ? ("每" + o.interval + unit) : ("每" + unit);
-  } catch (e) { return "循环"; }
+    const unit = { YEARLY: "yr", MONTHLY: "mo", WEEKLY: "wk", DAILY: "day", 0: "yr", 1: "mo", 2: "wk", 3: "day" }[o.freq];
+    const word = { YEARLY: "yearly", MONTHLY: "monthly", WEEKLY: "weekly", DAILY: "daily", 0: "yearly", 1: "monthly", 2: "weekly", 3: "daily" }[o.freq];
+    if (unit == null) return "recurring";
+    return (o.interval && o.interval > 1) ? ("every " + o.interval + " " + unit + "s") : word;
+  } catch (e) { return "recurring"; }
 }
 
 function norm(ev, start, end, feed) {
@@ -35,7 +36,7 @@ function norm(ev, start, end, feed) {
   return {
     id: (ev.uid || "") + "@" + (+start),
     uid: ev.uid || "",
-    title: ev.summary || "(无标题)",
+    title: ev.summary || "(untitled)",
     start: allDay ? dayISO(start) : localISO(start),
     end: end ? (allDay ? dayISO(end) : localISO(end)) : null,
     allDay,
@@ -58,11 +59,11 @@ async function fetchFeed(feed, winStart, winEnd) {
     if (!ev || ev.type !== "VEVENT" || !ev.start) continue;
     if (String(ev.status).toUpperCase() === "CANCELLED") continue;
 
-    if (!ev.rrule) {                                   // 单次事件：落在窗口内才要
+    if (!ev.rrule) {                                   // single event: keep only if it falls within the window
       if (ev.start >= winStart && ev.start <= winEnd) out.push(norm(ev, ev.start, ev.end, feed));
       continue;
     }
-    // 循环事件：收成一条「系列」（横跨窗口内首末次出现），不再逐个展开成点
+    // recurring event: collapse into one "series" (spanning the first and last occurrences within the window) instead of expanding into individual points
     const dur = (ev.end && ev.start) ? (ev.end - ev.start) : 0;
     const exdates = ev.exdate || {};
     const occ = ev.rrule.between(winStart, winEnd, true)
@@ -97,7 +98,7 @@ async function pullAll() {
   }
   let assign = {};
   try { assign = JSON.parse(fs.readFileSync(ASSIGN_FILE, "utf8")); } catch (e) {}
-  all.forEach(e => { e.projectId = assign[e.uid] || null; });   // 打上归属（无则 null = 留日历泳道）
+  all.forEach(e => { e.projectId = assign[e.uid] || null; });   // tag with assignment (null = stays in the calendar swimlane)
   all.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
   return { events: all, report, fetchedAt: now.toISOString() };
 }

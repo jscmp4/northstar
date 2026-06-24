@@ -1,40 +1,67 @@
-# 桌面项目伙伴 · MCP server
+# Northstar · MCP server (optional)
 
-让 AI（Claude Desktop / Claude Code 等）通过 MCP 读写你的项目看板。
-读写的就是 UI 那同一个 `../prototype/projects.json` —— **单一数据源**。
+Lets an AI (Claude Desktop, Claude Code, etc.) read and write your project board over
+[MCP](https://modelcontextprotocol.io). It operates on the **same `projects.json`** the UI uses — the
+single source of truth.
 
-## 工具
-- `list_projects` — 列项目（可按 status / tag 过滤）
-- `get_nudges` — 该催办的（快到期 / 已超期 / 太久没动）
-- `add_project` — 新增
-- `update_project` — 改字段（按 id 或名字模糊匹配）
-- `complete_project` — 标完成
-- `delete_project` — 删除
+> You don't need this to use Northstar. The primary flow is just a coding agent editing `projects.json`
+> directly, guided by [`../AGENTS.md`](../AGENTS.md). This MCP server is for driving the board from an MCP
+> client (e.g. Claude Desktop chat) instead.
 
-## 安装 / 自测
-依赖已装好。要重装或自测：
+## Tools
+
+- `list_projects` — list projects (filter by status / tag)
+- `get_nudges` — what needs attention (due soon / overdue / stale)
+- `add_project` — create
+- `update_project` — edit fields (match by id or fuzzy name)
+- `complete_project` — mark done
+- `delete_project` — delete
+
+## Install / self-test
+
+```bash
+cd mcp
+npm install
+npm test        # runs test-client.js against a temp data file
 ```
-npm install --prefix "H:\SIDE PROJ\desktop pet\mcp"
-node "H:\SIDE PROJ\desktop pet\mcp\test-client.js"
-```
 
-## 注册到 Claude Code（本项目已配好）
-项目根目录的 `.mcp.json` 已登记此 server。**重启 Claude Code** 后，在本项目里就能让我直接用上面的工具管项目（首次会让你确认信任）。
+## Register with Claude Code
 
-## 注册到 Claude Desktop（全局可用，推荐）
-编辑 `%APPDATA%\Claude\claude_desktop_config.json`：
+Add an `.mcp.json` at the repo root (or use `claude mcp add-json`) pointing at this server:
+
 ```json
 {
   "mcpServers": {
-    "desktop-pet": {
+    "northstar": {
       "command": "node",
-      "args": ["H:/SIDE PROJ/desktop pet/mcp/index.js"]
+      "args": ["mcp/index.js"]
     }
   }
 }
 ```
-重启 Claude Desktop。之后可直接说：
-> 「帮我加个下周三截止的『改论文』」「把 POE 那个标成完成」「现在有哪些该催的？」
 
-## 数据文件位置
-默认 `../prototype/projects.json`；可用环境变量 `DPP_DATA` 覆盖（指向别处的 JSON）。
+Restart Claude Code; it will ask you to trust the server on first use.
+
+## Register with Claude Desktop
+
+Edit `%APPDATA%\Claude\claude_desktop_config.json` (Windows) /
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+
+```json
+{
+  "mcpServers": {
+    "northstar": {
+      "command": "node",
+      "args": ["ABSOLUTE/PATH/TO/northstar/mcp/index.js"]
+    }
+  }
+}
+```
+
+Restart Claude Desktop, then just say things like:
+> "Add 'revise paper' due next Wednesday." · "Mark the dashboard done." · "What needs attention right now?"
+
+## Data file location
+
+Defaults to `../projects.json` (the repo root, same file the UI reads). Override with the `DPP_DATA`
+environment variable to point at a JSON file elsewhere.

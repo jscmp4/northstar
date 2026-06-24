@@ -1,9 +1,9 @@
-// projects.json 安全读写 —— 单一数据源的保命层。
-// server.js(CJS) 与 mcp/index.js(ESM, 经 createRequire) 共用，两个进程行为一致。
-// 三条底线：
-//   1) 读到损坏文件 = 抛错，绝不静默当空数组（否则下一次写入会把空数据落盘）；
-//   2) 写入 = 校验新数据 → 先备份好的现状 → temp+rename 原子替换（读端看不到半截文件）；
-//   3) 备份多代：.bak（上一次写前）+ backups/projects-日期.json（每日首写快照，留 KEEP_DAYS 份）。
+// Safe read/write for projects.json -- the safety layer around the single source of truth.
+// Shared by server.js (CJS) and mcp/index.js (ESM, via createRequire); both processes behave identically.
+// Three hard rules:
+//   1) Reading a corrupt file = throw, never silently treat it as an empty array (otherwise the next write would persist empty data);
+//   2) Writing = validate the new data -> back up the good current state first -> temp+rename atomic replace (readers never see a half-written file);
+//   3) Multi-generation backups: .bak (state before the last write) + backups/projects-DATE.json (snapshot on the first write each day, keeping KEEP_DAYS copies).
 const fs = require("fs");
 const path = require("path");
 
@@ -14,16 +14,16 @@ function readRaw(file) {
   catch (e) { if (e.code === "ENOENT") return null; throw e; }
 }
 
-// 读：文件不存在 → []；存在但坏 → 抛错（调用方应把错误亮出来，而不是带着空数据继续）
+// Read: file missing -> []; present but corrupt -> throw (the caller should surface the error rather than continue with empty data)
 function readProjects(file) {
   const raw = readRaw(file);
   if (raw === null) return [];
   const arr = JSON.parse(raw);
-  if (!Array.isArray(arr)) throw new Error("projects.json 内容不是数组");
+  if (!Array.isArray(arr)) throw new Error("projects.json is not an array");
   return arr;
 }
 
-// 每日首写前的快照：backups/projects-YYYY-MM-DD.json，超过 KEEP_DAYS 份滚动删除
+// Snapshot before the first write of each day: backups/projects-YYYY-MM-DD.json, rolling off copies beyond KEEP_DAYS
 function snapshotDaily(file, raw) {
   const dir = path.join(path.dirname(file), "backups");
   fs.mkdirSync(dir, { recursive: true });
@@ -35,11 +35,11 @@ function snapshotDaily(file, raw) {
   for (const f of old.slice(0, Math.max(0, old.length - KEEP_DAYS))) fs.unlinkSync(path.join(dir, f));
 }
 
-// 写：data 可以是数组或 JSON 字符串
+// Write: data may be an array or a JSON string
 function writeProjects(file, data) {
   const str = typeof data === "string" ? data : JSON.stringify(data, null, 2);
   const next = JSON.parse(str);
-  if (!Array.isArray(next)) throw new Error("写入被拒绝：数据不是数组");
+  if (!Array.isArray(next)) throw new Error("write refused: data is not an array");
 
   const raw = readRaw(file);
   if (raw === null) {
@@ -47,12 +47,12 @@ function writeProjects(file, data) {
   } else {
     let cur = null;
     try { cur = JSON.parse(raw); } catch (e) {
-      // 现文件已损坏：留尸检副本；不动 .bak（那可能是最后一份好数据）
+      // current file is corrupt: keep a forensic copy; leave .bak untouched (it may be the last good data)
       fs.writeFileSync(file + ".corrupt-" + Date.now(), raw);
     }
     if (Array.isArray(cur)) {
       if (cur.length > 0 && next.length === 0)
-        throw new Error("写入被拒绝：将用空列表覆盖现有 " + cur.length + " 个项目（确要清空请手动删除 projects.json）");
+        throw new Error("write refused: this would overwrite " + cur.length + " existing projects with an empty list (delete projects.json by hand if you really mean to clear it)");
       try { snapshotDaily(file, raw); } catch (e) {}
       try { fs.copyFileSync(file, file + ".bak"); } catch (e) {}
     }
@@ -60,7 +60,7 @@ function writeProjects(file, data) {
 
   const tmp = file + ".tmp";
   fs.writeFileSync(tmp, str);
-  fs.renameSync(tmp, file);   // 同目录 rename = 原子替换
+  fs.renameSync(tmp, file);   // same-directory rename = atomic replace
 }
 
 module.exports = { readProjects, writeProjects };
