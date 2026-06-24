@@ -1,0 +1,4 @@
+{
+  "evt-acme-review": { "projectId": "freelance-dashboard", "reason": "client milestone review" },
+  "evt-oss-officehours": { "projectId": "tiny-charts", "reason": "OSS community sync" }
+}

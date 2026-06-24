@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Calendar secrets & runtime caches
+#   calendar-feeds.json holds your private ICS URL(s) — a plaintext read key. NEVER commit it.
+calendar-feeds.json
+calendar-outlook.json
+
+# Data safety net (store.js writes these)
+backups/
+*.bak
+*.tmp
+*.corrupt-*
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# NOTE: projects.json IS committed here as example/seed data so the demo runs out of the box.
+# If you use this for your real (private) projects, either keep your copy of the repo private,
+# or uncomment the next line to stop tracking it:
+# projects.json
