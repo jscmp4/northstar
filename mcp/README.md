@@ -1,10 +1,10 @@
-# Northstar · MCP server (optional)
+# NorthStar Task Tracker · MCP server (optional)
 
 Lets an AI (Claude Desktop, Claude Code, etc.) read and write your project board over
 [MCP](https://modelcontextprotocol.io). It operates on the **same `projects.json`** the UI uses — the
 single source of truth.
 
-> You don't need this to use Northstar. The primary flow is just a coding agent editing `projects.json`
+> You don't need this to use NorthStar. The primary flow is just a coding agent editing `projects.json`
 > directly, guided by [`../AGENTS.md`](../AGENTS.md). This MCP server is for driving the board from an MCP
 > client (e.g. Claude Desktop chat) instead.
 

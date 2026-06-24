@@ -1,4 +1,4 @@
-# Northstar
+# NorthStar Task Tracker
 
 **A local-first project tracker your AI can drive.** One JSON file is the source of truth; an
 itch.io-style timeline draws it; and because the whole "API" is a plain file plus an
@@ -12,7 +12,7 @@ no MCP setup.**
 
 ## Why it's different
 
-Most trackers are either a cloud SaaS or a database app. Northstar is built on one idea: **your data is
+Most trackers are either a cloud SaaS or a database app. NorthStar is built on one idea: **your data is
 the asset; the UI is a swappable skin.** Everything lives in a single, human-readable `projects.json` —
 so it's yours forever, diff-able in git, and editable by *any* tool, including an LLM.
 
@@ -69,7 +69,7 @@ the repo private, or `git rm --cached projects.json` and add it to `.gitignore`.
 
 ## Calendar (optional)
 
-Northstar can ingest external calendars and let an LLM file each meeting under the right project.
+NorthStar can ingest external calendars and let an LLM file each meeting under the right project.
 
 - **Live feed:** put your ICS URL in `calendar-feeds.json` (gitignored — it's a secret read key), then
   `npm install` (pulls `node-ical`, only needed for live feeds) and restart.
@@ -104,7 +104,6 @@ northstar/
 
 ## Roadmap
 
-- [ ] English/i18n UI labels (the UI chrome is currently bilingual)
 - [ ] A tiny `pm` CLI so agents can edit via a safe wrapper instead of raw JSON
 - [ ] Optional embedded chat window (drive the local `claude` CLI from inside the app)
 - [ ] Tauri build for an always-on-top desktop window

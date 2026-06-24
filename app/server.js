@@ -1,4 +1,4 @@
-// Northstar — local-first project tracker. Zero-dependency Node server (built-ins only).
+// NorthStar Task Tracker — local-first project tracker. Zero-dependency Node server (built-ins only).
 // What it does: 1) serves the board UI (app/)  2) reads/writes the single source of truth, projects.json.
 // projects.json + the calendar files live in the repo ROOT (one level up), i.e. OUTSIDE the web-served
 // dir (app/), so localhost static serving can never hand them out.
@@ -140,7 +140,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log("Northstar running:  http://localhost:" + PORT);
+  console.log("NorthStar Task Tracker running:  http://localhost:" + PORT);
   console.log("data file:          " + DATA);
   console.log("(close this window to stop)");
   refreshCalendar();
