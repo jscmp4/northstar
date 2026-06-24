@@ -26,7 +26,9 @@ Three things no other tracker quite combines:
 - **An itch.io-jam-style timeline with Eisenhower quadrants.** Infinite horizontal scroll, Ctrl+wheel
   zoom, week/month/quarter/year granularity, a "today" line, and projects grouped by importance × urgency.
 
-## Two views
+## A quick tour
+
+**Timeline & Cards** — the same `projects.json`, two ways to see it.
 
 | Timeline | Cards |
 |---|---|
@@ -34,6 +36,13 @@ Three things no other tracker quite combines:
 
 Hard deadlines draw a solid bar; soft targets fade out near the date; open-ended work runs to today then
 fades into the future. A "nudge" bar flags what's due soon and what's gone stale.
+
+**The project editor** — click any card (or timeline row), or just tell your AI. Each project carries an
+AI-scored **importance** (0–1) you can override and *lock*, a hard / soft / open-ended deadline type,
+tags, typed references (repo · chat · CLI session · VS Code · link), and its own nudge thresholds.
+Urgency is never stored — it's computed live from the dates.
+
+<p align="center"><img src="screenshots/editor.png" alt="The project editor" width="420"></p>
 
 ## Drive it with your AI
 
